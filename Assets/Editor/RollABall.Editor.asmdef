@@ -1,0 +1,5 @@
+{
+    "name": "RollABall.Editor",
+    "references": ["RollABall", "Unity.InputSystem", "Unity.TextMeshPro", "UnityEngine.UI"],
+    "includePlatforms": ["Editor"]
+}
