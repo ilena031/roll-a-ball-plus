@@ -1,6 +1,6 @@
 # Roll-a-Ball Plus
 
-Proyek ini dibuat dari tutorial Unity Learn [Roll-a-Ball](https://learn.unity.com/course/roll-a-ball), lalu ditambah **2 modifikasi**: bola bisa melompat, dan ada batas waktu dengan kondisi kalah serta restart.
+Proyek ini dibuat dari tutorial Unity Learn [Roll-a-Ball](https://learn.unity.com/course/roll-a-ball), lalu ditambah **3 modifikasi**: bola bisa melompat, ada batas waktu dengan kondisi kalah serta restart, dan arena diberi obstacle.
 
 ![Screenshot](Docs/screenshot.png)
 
@@ -34,6 +34,7 @@ Arena (plane 20×20 + 4 dinding), 12 pick up bertag `PickUp`, teks `Count`, dan 
    ```
 3. Pengecekan tanah (`IsGrounded()`) memakai `Physics.Raycast` dari tengah bola ke bawah sejauh `jari-jari + 0.1`. Kalau raycast mengenai collider, berarti bola ada di tanah. Ini mencegah **lompat berkali-kali di udara** (*infinite jump*).
 4. Supaya lompat benar-benar berguna, **4 dari 12 pick up dibuat melayang** (y = 1.6, nama `PickUp (Jump) 1–4`). Tanpa lompat, keempatnya tidak bisa diambil, jadi pemain tidak bisa menang.
+5. **Dinding arena sedikit ditinggikan**, dari 1 m (tutorial) menjadi **1,1 m**. Bagian bawah bola bisa naik sekitar 1,27 m saat lompat penuh, jadi bola masih bisa terlempar keluar arena kalau pemain melompat sembarangan di dekat dinding. Kalau itu terjadi, pemain kalah (lihat Modifikasi 2).
 
 Nilai `jumpForce` (default 5) bisa diatur dari Inspector.
 
@@ -55,6 +56,28 @@ Nilai `jumpForce` (default 5) bisa diatur dari Inspector.
 
 Semua angka (`timeLimit`, `bonusTimePerPickUp`, `lowTimeWarning`, `fallLimitY`) bisa diubah dari Inspector pada objek `GameManager`.
 
+## Modifikasi 3: Obstacle di arena
+
+**Bagian yang ditambah:** script baru `Assets/Scripts/Spinner.cs` dan `Assets/Scripts/MovingObstacle.cs`, objek `Obstacles` di scene, serta material `Spinner`, `MovingObstacle`, dan `Pillar`.
+
+**Masalah di versi tutorial:** arenanya kosong, jadi pemain cukup menggelinding lurus ke setiap pick up.
+
+**Isi obstacle:**
+
+| Obstacle | Jumlah | Perilaku |
+|---|---|---|
+| Palang silang oranye (`Spinner Left/Right`) | 2 | Berputar 90°/detik, kiri searah jarum jam dan kanan berlawanan. Tingginya 0,5 m, jadi **bisa dilompati** (memanfaatkan Modifikasi 1). |
+| Balok merah (`Moving Block North/South`) | 2 | Bergerak bolak-balik sejauh 14 m di dekat dinding utara/selatan, dengan kecepatan berbeda (3 dan 4 m/detik). Bisa mendorong bola ke dinding atau keluar arena. |
+| Pilar gelap (`Pillar`) | 4 | Diam di sekitar titik awal, jadi pemain harus berbelok. |
+
+**Cara kerjanya:**
+1. Obstacle yang bergerak memakai **Rigidbody kinematic**. Posisinya diubah dengan `MovePosition` / `MoveRotation` di `FixedUpdate()`, bukan dengan `transform`. Dengan cara ini mesin physics menghitung kecepatan obstacle, jadi bola benar-benar **terdorong**, bukan menembus atau "teleport".
+2. `Spinner` menambah rotasi sumbu Y sebesar `degreesPerSecond × Time.fixedDeltaTime` setiap langkah physics.
+3. `MovingObstacle` memakai `Mathf.PingPong(...)`, yang menghasilkan nilai 0 → 1 → 0 berulang, untuk menghitung posisi di antara titik awal dan `titik awal + offset`.
+4. Obstacle ini menyambung dengan dua modifikasi lain: palang bisa dilompati (Mod 1), dan dorongan balok bisa membuat bola jatuh sehingga pemain kalah (Mod 2).
+
+`degreesPerSecond`, `offset`, dan `speed` bisa diatur dari Inspector.
+
 ---
 
 ## Struktur folder
@@ -62,19 +85,20 @@ Semua angka (`timeLimit`, `bonusTimePerPickUp`, `lowTimeWarning`, `fallLimitY`) 
 ```
 Assets/
 ├── Scenes/MiniGame.unity
-├── Scripts/            PlayerController, CameraController, Rotator, GameManager
+├── Scripts/            PlayerController, CameraController, Rotator, GameManager, Spinner, MovingObstacle
 ├── Prefabs/PickUp.prefab
-├── Materials/          Background, Wall, Player, PickUp
+├── Materials/          Background, Wall, Player, PickUp, Spinner, MovingObstacle, Pillar
 ├── Editor/SceneBuilder.cs   (Tools > Roll-a-Ball > Build Scene: membangun ulang scene)
 └── Tests/GameplayTests.cs   (PlayMode test)
 ```
 
 ## Pengujian
 
-Ada 5 PlayMode test (`Window > General > Test Runner > PlayMode`) dan semuanya lulus:
+Ada 6 PlayMode test (`Window > General > Test Runner > PlayMode`) dan semuanya lulus:
 - bola naik ketika lompat, dan tidak bisa lompat lagi saat di udara;
 - action `Jump` terhubung ke tombol Space;
 - pick up melayang tidak bisa diambil tanpa lompat;
+- palang berputar dan balok bergerak;
 - waktu habis → Game Over;
 - semua pick up terambil → You Win, dan setiap pick up menambah waktu.
 

@@ -49,6 +49,18 @@ public class GameplayTests
     }
 
     [UnityTest]
+    public IEnumerator Obstacles_SpinAndMove()
+    {
+        var spinner = GameObject.Find("Spinner Left").transform;
+        var block = GameObject.Find("Moving Block North").transform;
+        Quaternion r0 = spinner.rotation;
+        Vector3 p0 = block.position;
+        yield return new WaitForSeconds(0.5f);
+        Assert.Greater(Quaternion.Angle(r0, spinner.rotation), 10f, "Spinner harus berputar");
+        Assert.Greater(Vector3.Distance(p0, block.position), 0.5f, "Balok harus bergerak");
+    }
+
+    [UnityTest]
     public IEnumerator TimeRunsOut_ShowsGameOver()
     {
         var gm = GameManager.Instance;
